@@ -34,11 +34,13 @@ const raid = log([
   ['20:00:09', "Calen tells General:1, 'lfg'"],
   ['20:00:10', 'Calen healed Aria for 300 hit points by Light of Life.'],
   ['20:00:11', 'a cave bat has been slain by Aria!'],
+  ['20:00:12', "Janer says, 'My leader is Aria.'"],
+  ['20:00:13', "Calen says, 'My leader is Aria, bank code 1234'"],
   ['20:10:00', 'You have left the raid.'],
   ['20:20:00', 'Aria hits a cave bat for 99 points of damage.']
 ]);
 
-test('keeps combat, casts, zoning and raid notices but never chat', async () => {
+test('keeps combat, casts, zoning, raid notices and pets naming their leader, but never chat', async () => {
   const { logs } = await discover([{ file: file('eqlog_Aria_teek.txt', raid) }]);
   const sessions = await findSessions(logs[0]);
   assert.deepEqual(sessions.map((s) => s.kind), ['Combat', 'Raid'], 'newest first; the 20:20 hit is after the raid');
@@ -57,10 +59,12 @@ test('keeps combat, casts, zoning and raid notices but never chat', async () => 
     '[Sun Dec 27 20:00:08 2026] Aria begins casting Ice Comet.',
     '[Sun Dec 27 20:00:10 2026] Calen healed Aria for 300 hit points by Light of Life.',
     '[Sun Dec 27 20:00:11 2026] a cave bat has been slain by Aria!',
+    // EQLogParser assigns a pet to its owner from this sentence.
+    "[Sun Dec 27 20:00:12 2026] Janer says, 'My leader is Aria.'",
     '[Sun Dec 27 20:10:00 2026] You have left the raid.',
     ''
   ].join('\r\n'));
-  assert.deepEqual([part.kept, part.combat], [8, 3]);
+  assert.deepEqual([part.kept, part.combat], [9, 3]);
 });
 
 test('reads CR-only endings and skips records over 16 KiB', async () => {

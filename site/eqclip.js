@@ -437,6 +437,8 @@
     '(?:raid|group)|is now the leader of your raid)\\.');
   const Frame = rule(`Targeted \\((?<frame>NPC|Player)\\):? +${target()}`);
   const Zone = rule(`You have entered ${target()}\\.`);
+  // A summon naming its master after /pet leader; only this exact sentence passes.
+  const PetLeader = rule("(?<actor>[a-z][a-z0-9 \\x60-]{0,63}?) says,? 'My leader is (?<target>[a-z]{1,24})\\.?'");
   const ResurrectionXp = rule('You regain some experience from resurrection\\. \\([0-9]+(?:\\.[0-9]+)?%\\)');
   const Character = rule('[a-z]{1,24}');
   // .NET's \b uses Unicode word characters.
@@ -496,7 +498,8 @@
     }
 
     const has = (fragment) => lower.includes(fragment);
-    const r = has('the gods have healed ') ? DivineHeal
+    const r = has("'my leader is ") ? PetLeader
+      : has('the gods have healed ') ? DivineHeal
       : has(' points of damage.') || has(' point of damage.') ? (has(' hit by non-melee ') ? NonMelee : Melee)
         : has(' damage by ') && (has(' points of ') || has(' point of ')) ? Direct
           : has(' taken ') ? Tick
@@ -511,7 +514,7 @@
                             : has('you have entered ') ? Zone : null;
     if (r === null) return lower === 'loading, please wait...' && Character.test(character) ? 'Loading' : null;
 
-    if (!Character.test(character) || Speech.test(action)) return null;
+    if (!Character.test(character) || (r !== PetLeader && Speech.test(action))) return null;
     // Passive ticks have no healer; "over time" is not the name of a recipient.
     if (r === Heal && (has(' been healed ') || has(' is healed ') || has(' are healed ') || has(' was healed '))) {
       return null;
@@ -563,7 +566,7 @@
         return 'Death';
       case Cast:
         return 'Cast';
-      case Raid: case Frame:
+      case Raid: case Frame: case PetLeader:
         return 'Identity';
       default: {
         const place = whom.toLowerCase();
