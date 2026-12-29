@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The browser enforces this: the page may load only its own files and may not send anything anywhere. -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Cut one raid out of your EverQuest log into a small zip for the raid parse. Chat stays on your computer.">
+  <title>EQ Log Clipper</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="eqclip.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <img src="favicon.svg" alt="" class="logo" width="56" height="56">
+    <div>
+      <h1>EQ Log Clipper</h1>
+      <p>Cut one raid out of your EverQuest log into a small zip for the raid parse.
+        Chat never goes in it, and nothing leaves your computer.</p>
+    </div>
+  </header>
+
+  <main>
+    <p id="unsupported" class="notice error" hidden>This browser is missing features the clipper needs. Please use a
+      current version of Edge, Chrome or Firefox.</p>
+
+    <section class="card" id="step-logs">
+      <h2><span class="num">1</span> Find your logs</h2>
+      <div class="actions">
+        <button type="button" id="pick-folder" class="primary">Choose your EverQuest folder</button>
+        <button type="button" id="reuse-folder" hidden></button>
+        <button type="button" id="pick-files-button">Choose log files</button>
+        <input type="file" id="pick-files" multiple accept=".txt,.log,.gz,.zip" hidden>
+        <input type="file" id="pick-folder-input" webkitdirectory hidden>
+      </div>
+      <div id="drop" class="drop" tabindex="-1">…or drop your EverQuest folder, Logs folder or log files here</div>
+      <p class="hint">Your EverQuest folder is usually
+        <code>C:\Users\Public\Daybreak Game Company\Installed Games\EverQuest</code>.
+        It holds <code>eqgame.exe</code> and a <code>Logs</code> folder. On Steam it's under <code>Program Files</code>,
+        which Edge and Chrome won't open as a folder: drag the log files here instead. While EverQuest is running,
+        use the folder or drag the files, because chosen files can't be read again once EverQuest writes to them.
+        No logs yet? Type <code>/log on</code> in game.</p>
+    </section>
+
+    <p id="status" class="notice" role="status" hidden></p>
+
+    <section class="card" id="step-character" hidden>
+      <h2><span class="num">2</span> Pick your character</h2>
+      <ul id="logs" class="choices"></ul>
+      <form id="identity" class="identity" hidden>
+        <p id="identity-question"></p>
+        <label>Character <input id="identity-name" autocomplete="off" required maxlength="24"></label>
+        <label>Server <input id="identity-server" value="teek" autocomplete="off" required maxlength="32"></label>
+        <button type="submit" class="primary">Use this log</button>
+      </form>
+    </section>
+
+    <section class="card" id="step-raid" hidden>
+      <h2><span class="num">3</span> Pick the raid</h2>
+      <div class="progress" id="raid-progress" hidden><progress></progress><span></span></div>
+      <p id="raid-note" class="hint" hidden></p>
+      <ul id="raids" class="choices"></ul>
+      <button type="button" id="more-raids" class="link" hidden></button>
+    </section>
+
+    <section class="card" id="step-save" hidden>
+      <h2><span class="num">4</span> Save and send</h2>
+      <div class="progress" id="save-progress" hidden><progress></progress><span></span></div>
+      <p id="main-summary"></p>
+      <div id="boxed" hidden>
+        <p>These characters were also in combat during this raid. Add them to the same zip?</p>
+        <ul id="boxed-list" class="checks"></ul>
+      </div>
+      <p id="boxed-skipped" class="hint" hidden></p>
+      <div class="actions">
+        <button type="button" id="save" class="primary" hidden>Save zip</button>
+      </div>
+      <div id="result" hidden>
+        <p id="result-file" class="saved"></p>
+        <ul id="result-parts" class="plain"></ul>
+        <p>Send that file to whoever runs the parse, for example by dragging it into a Discord DM.
+          Please don't unzip it or rename the logs inside: their names tell the parser whose log each one is.</p>
+        <p><a id="result-link" href="#">Download it again</a></p>
+      </div>
+    </section>
+
+    <section class="card info">
+      <h2>What goes in the zip</h2>
+      <div class="columns">
+        <ul class="kept">
+          <li>Combat: hits, misses, heals and deaths</li>
+          <li>Spell casts</li>
+          <li>Zoning, plus your raid join and leave messages</li>
+          <li>Only from 10 minutes before the raid to 5 minutes after, plus the last zone you entered</li>
+        </ul>
+        <ul class="never">
+          <li>Tells, says and shouts</li>
+          <li>Guild, group, raid and chat channel messages</li>
+          <li>OOC and auction</li>
+          <li>Anything else in your log</li>
+        </ul>
+      </div>
+      <h2>How you can check</h2>
+      <ul class="plain">
+        <li>Your files are read by your own browser. This page tells the browser to block it from sending anything
+          anywhere (the <code>Content-Security-Policy</code> line at the top of the page source). Once the page has
+          loaded, it even works with your internet turned off.</li>
+        <li>Lines are copied exactly as your log wrote them. Open the zip and read them before you send it.</li>
+        <li>The code is short and public: <a href="https://github.com/Halcyon-Conclave-Reborn/eq-log-clipper">see it on GitHub</a>.
+          It keeps the same lines as EQ Log Forge's Windows clipper.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>Made for Teek raids. Works in Edge, Chrome and Firefox.</footer>
+</body>
+</html>
