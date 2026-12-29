@@ -31,8 +31,8 @@
       <h2><span class="num">1</span> Find your logs</h2>
       <div class="actions">
         <button type="button" id="pick-folder" class="primary">Choose your EverQuest folder</button>
-        <button type="button" id="reuse-folder" hidden></button>
         <button type="button" id="pick-files-button">Choose log files</button>
+        <button type="button" id="start-over" hidden>Start over</button>
         <input type="file" id="pick-files" multiple accept=".txt,.log,.gz,.zip" hidden>
         <input type="file" id="pick-folder-input" webkitdirectory hidden>
       </div>
@@ -42,6 +42,7 @@
         It holds <code>eqgame.exe</code> and a <code>Logs</code> folder. On Steam it's under <code>Program Files</code>,
         which Edge and Chrome won't open as a folder: drag the log files here instead. While EverQuest is running,
         use the folder or drag the files, because chosen files can't be read again once EverQuest writes to them.
+        Box from more than one EverQuest folder? Choose or drop each one: every choice adds to the list.
         No logs yet? Type <code>/log on</code> in game.</p>
     </section>
 

@@ -146,7 +146,9 @@
     return items;
   }
 
-  // ---------- Remembering the folder (Edge and Chrome keep the handle in this browser only) ----------
+  // ---------- Remembering folders (Edge and Chrome keep the handles in this browser only) ----------
+
+  const REMEMBERED = 3;
 
   function database() {
     return new Promise((resolve, reject) => {
@@ -157,45 +159,92 @@
     });
   }
 
-  async function remember(handle) {
+  function stored(db, key) {
+    return new Promise((resolve) => {
+      const get = db.transaction('folders').objectStore('folders').get(key);
+      get.onsuccess = () => resolve(get.result ?? null);
+      get.onerror = () => resolve(null);
+    });
+  }
+
+  // Most recent first. Earlier versions kept a single folder under 'everquest'.
+  async function recall() {
     try {
       const db = await database();
-      db.transaction('folders', 'readwrite').objectStore('folders').put(handle, 'everquest');
+      const recent = await stored(db, 'recent');
+      if (recent) return recent;
+      const single = await stored(db, 'everquest');
+      return single ? [single] : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function remember(handle) {
+    try {
+      const recent = [handle];
+      for (const other of await recall()) {
+        if (recent.length < REMEMBERED && !await other.isSameEntry(handle)) recent.push(other);
+      }
+      const db = await database();
+      const store = db.transaction('folders', 'readwrite').objectStore('folders');
+      store.put(recent, 'recent');
+      store.delete('everquest');
     } catch {
       // Remembering is a convenience only.
     }
   }
 
-  async function recall() {
-    try {
-      const db = await database();
-      return await new Promise((resolve) => {
-        const get = db.transaction('folders').objectStore('folders').get('everquest');
-        get.onsuccess = () => resolve(get.result ?? null);
-        get.onerror = () => resolve(null);
-      });
-    } catch {
-      return null;
+  // One button per remembered folder, so each permission prompt comes from its own click.
+  async function showRemembered() {
+    document.querySelectorAll('.reuse').forEach((button) => button.remove());
+    let after = $('pick-folder');
+    for (const handle of await recall()) {
+      const button = el('button', { type: 'button', class: 'reuse' }, `Use ${handle.name} again`);
+      button.addEventListener('click', () => busy(async () => {
+        let allowed = await handle.queryPermission({ mode: 'read' });
+        if (allowed !== 'granted') allowed = await handle.requestPermission({ mode: 'read' });
+        if (allowed !== 'granted') {
+          throw new Error(`The browser didn't allow reading ${handle.name}. Choose the folder again.`);
+        }
+        await load(await folderLogs(handle), []);
+      }));
+      after.after(button);
+      after = button;
     }
   }
 
   // ---------- Step 2: characters ----------
 
+  const logKey = (log) => `${log.path.toUpperCase()}|${log.entry ? log.entry.name : ''}`;
+
+  // Each choice adds to the list, so characters boxed from different EverQuest folders can share one zip. Two
+  // installs often share a folder name (a copied install, say), so the same log can turn up twice: the copy written
+  // last is kept, since it has the latest raids. Choosing the same file again refreshes it.
   async function load(folderItems, fileItems) {
     status(null);
-    show(1);
     status('Reading your logs…');
     const named = await C.discover(folderItems, { includeRenamed: false });
     const imported = await C.discover(fileItems, { includeRenamed: true });
-    const seen = new Set();
-    state.logs = [...named.logs, ...imported.logs].filter((log) => {
-      const key = `${log.path.toUpperCase()}|${log.entry ? log.entry.name : ''}`;
-      return !seen.has(key) && seen.add(key);
-    }).sort((a, b) => b.modified - a.modified);
+    const found = [...named.logs, ...imported.logs];
+    const logs = new Map(state.logs.map((log) => [logKey(log), log]));
+    const older = [];
+    for (const log of found) {
+      const listed = logs.get(logKey(log));
+      if (listed && listed.modified > log.modified) older.push(log.label);
+      else logs.set(logKey(log), log);
+    }
+    state.logs = [...logs.values()].sort((a, b) => b.modified - a.modified);
     const skipped = [...named.skipped, ...imported.skipped];
-    status(skipped.length ? `Couldn't read ${skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}.` : null,
-      skipped.length > 0);
-    if (state.logs.length === 0) {
+    const notes = [];
+    if (skipped.length) notes.push(`Couldn't read ${skipped.map((s) => `${s.name} (${s.reason})`).join(', ')}.`);
+    if (older.length) {
+      notes.push(`Left out the copy of ${older.join(', ')} just chosen: the one already listed was written ` +
+        'more recently.');
+    }
+    status(notes.length ? notes.join(' ') : null, skipped.length > 0);
+    labelPickers();
+    if (found.length === 0) {
       status("No EverQuest logs there. Choose the EverQuest folder (the one with eqgame.exe in it) or its Logs " +
         'folder, or pick the log files themselves. No logs yet? Type /log on in game.', true);
       return;
@@ -203,28 +252,43 @@
     showLogs();
   }
 
+  function labelPickers() {
+    const any = state.logs.length > 0;
+    $('pick-folder').textContent = any ? 'Add another EverQuest folder' : 'Choose your EverQuest folder';
+    $('pick-files-button').textContent = any ? 'Add log files' : 'Choose log files';
+    $('start-over').hidden = !any;
+  }
+
+  function startOver() {
+    if (state.download) URL.revokeObjectURL(state.download);
+    Object.assign(state, { logs: [], log: null, raids: [], main: null, boxed: [], download: null });
+    $('logs').replaceChildren();
+    $('identity').hidden = true;
+    status(null);
+    show(1);
+    labelPickers();
+  }
+
   function showLogs() {
     const list = $('logs');
     list.replaceChildren();
     $('identity').hidden = true;
     const installs = new Set(state.logs.map((log) => log.install)).size;
-    const logButtons = [];
+    // No log opens by itself, even when there's only one: reading a big log takes a while and the buttons that add
+    // another folder wait for it.
     for (const log of state.logs) {
       const title = log.character ? `${log.character}` : 'Renamed log';
       const button = el('button', { type: 'button' },
         el('span', { class: 'title' }, title, log.server ? el('span', { class: 'tag' }, `  ${log.server}`) : null),
         el('span', { class: 'side' }, `${day(log.modified)}, ${clock(log.modified)} · ${size(log.size)}`),
         el('span', { class: 'detail' }, log.label + (installs > 1 && log.install ? `  ·  in ${log.install}` : '')));
-      const pick = () => {
+      button.addEventListener('click', () => {
         choose(list, button);
         pickLog(log);
-      };
-      button.addEventListener('click', pick);
-      logButtons.push(pick);
+      });
       list.append(el('li', {}, button));
     }
     show(2);
-    if (logButtons.length === 1) logButtons[0]();
   }
 
   function pickLog(log) {
@@ -385,6 +449,7 @@
           throw error;
         }
         await remember(dir);
+        await showRemembered();
         await load(await folderLogs(dir), []);
       });
     });
@@ -400,6 +465,7 @@
       busy(() => load([], files.map((file) => ({ file }))));
     });
     $('save').addEventListener('click', () => busy(save));
+    $('start-over').addEventListener('click', startOver);
 
     const drop = $('drop');
     for (const name of ['dragenter', 'dragover']) {
@@ -432,18 +498,7 @@
       });
     });
 
-    const saved = picker ? await recall() : null;
-    if (saved) {
-      const again = $('reuse-folder');
-      again.textContent = `Use ${saved.name} again`;
-      again.hidden = false;
-      again.addEventListener('click', () => busy(async () => {
-        let allowed = await saved.queryPermission({ mode: 'read' });
-        if (allowed !== 'granted') allowed = await saved.requestPermission({ mode: 'read' });
-        if (allowed !== 'granted') throw new Error(`The browser didn't allow reading ${saved.name}. Choose the folder again.`);
-        await load(await folderLogs(saved), []);
-      }));
-    }
+    if (picker) await showRemembered();
   }
 
   init();

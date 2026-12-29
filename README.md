@@ -16,14 +16,16 @@ built for [EQ Log Forge](#eq-log-forge) on the Teek server, and the files it mak
   owner). Only lines from ten minutes before the raid to five minutes after are copied, plus the last zone entered
   before that. Tells, says, shouts, emotes (`/em`), guild, group, raid, channel, OOC and auction chat are never copied.
   Kept lines are byte-for-byte what the log wrote.
-- In Edge and Chrome the page can remember the chosen folder, in this browser only, so next time one click (and the
-  browser's permission prompt) reopens it.
+- In Edge and Chrome the page can remember the last three folders chosen, in this browser only, so next time one click
+  (and the browser's permission prompt) reopens each.
 
 ## Using it
 
 1. **Choose your EverQuest folder** (the one holding `eqgame.exe`), its `Logs` folder, or a folder holding several
    installs. Firefox lists every file in the folder first; that can take a moment. You can also choose or drop log
-   files, renamed excerpts (the page asks whose log it is) or zip files.
+   files, renamed excerpts (the page asks whose log it is) or zip files. Every choice adds to the list, so someone
+   boxing from EverQuest folders in different places chooses each one; **Start over** clears the list. Edge and
+   Chrome offer the last three folders again next time.
 2. Pick the character. Logs are listed by when they were last written, labelled by install when there are several.
 3. Pick the raid. Raids are found from raid joins, leaves and roster notices; without any, recent combat sessions
    are listed.
