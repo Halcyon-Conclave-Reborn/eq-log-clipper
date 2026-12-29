@@ -36,6 +36,8 @@ const raid = log([
   ['20:00:11', 'a cave bat has been slain by Aria!'],
   ['20:00:12', "Janer says, 'My leader is Aria.'"],
   ['20:00:13', "Calen says, 'My leader is Aria, bank code 1234'"],
+  ['20:00:14', ":~ Calen bank code 1234 says, 'My leader is Aria.'"],
+  ['20:00:15', ':Calen bank code 1234 died.'],
   ['20:10:00', 'You have left the raid.'],
   ['20:20:00', 'Aria hits a cave bat for 99 points of damage.']
 ]);

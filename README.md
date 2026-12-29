@@ -14,8 +14,8 @@ built for [EQ Log Forge](#eq-log-forge) on the Teek server, and the files it mak
   resurrection), zoning, a raid notice or a pet naming its owner after `/pet leader`
   (`Janer says, 'My leader is Linar.'`, exactly that sentence, which parsers use to credit the pet's damage to its
   owner). Only lines from ten minutes before the raid to five minutes after are copied, plus the last zone entered
-  before that. Tells, says, shouts, guild, group, raid, channel, OOC and auction chat are never copied. Kept lines are
-  byte-for-byte what the log wrote.
+  before that. Tells, says, shouts, emotes (`/em`), guild, group, raid, channel, OOC and auction chat are never copied.
+  Kept lines are byte-for-byte what the log wrote.
 - In Edge and Chrome the page can remember the chosen folder, in this browser only, so next time one click (and the
   browser's permission prompt) reopens it.
 
